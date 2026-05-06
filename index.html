@@ -1,0 +1,408 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>MasterClass: Optimización de SGBD</title>
+    <style>
+        :root {
+            --primary: #0369a1;
+            --primary-hover: #0284c7;
+            --secondary: #f0f9ff;
+            --bg: #f8fafc;
+            --card-bg: #ffffff;
+            --text: #334155;
+            --text-strong: #0f172a;
+            --success: #16a34a;
+            --success-bg: #dcfce3;
+            --error: #dc2626;
+            --error-bg: #fee2e2;
+            --border: #e2e8f0;
+        }
+
+        * { margin: 0; padding: 0; box-sizing: border-box; font-family: 'Segoe UI', system-ui, sans-serif; }
+
+        body { background-color: var(--bg); color: var(--text); line-height: 1.6; }
+
+        header {
+            background-color: var(--primary);
+            color: white;
+            padding: 2rem 1rem;
+            text-align: center;
+            box-shadow: 0 4px 6px -1px rgba(0,0,0,0.1);
+        }
+
+        header h1 { font-size: 1.8rem; margin-bottom: 0.5rem; }
+
+        nav {
+            display: flex;
+            justify-content: center;
+            gap: 1rem;
+            margin-top: 1.5rem;
+            flex-wrap: wrap;
+        }
+
+        .tab-btn {
+            background-color: rgba(255, 255, 255, 0.2);
+            color: white;
+            border: 2px solid transparent;
+            padding: 0.75rem 1.5rem;
+            border-radius: 8px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.3s;
+            font-size: 1rem;
+        }
+
+        .tab-btn:hover { background-color: rgba(255, 255, 255, 0.3); }
+        .tab-btn.active { background-color: white; color: var(--primary); }
+
+        main { max-width: 900px; margin: 2rem auto; padding: 0 1rem; }
+
+        .card {
+            background-color: var(--card-bg);
+            border-radius: 12px;
+            padding: 2.5rem;
+            box-shadow: 0 10px 15px -3px rgba(0,0,0,0.05);
+            border: 1px solid var(--border);
+        }
+
+        .hidden { display: none !important; }
+
+        /* ESTILOS DE TEORÍA */
+        h2 { color: var(--text-strong); border-bottom: 2px solid var(--primary); padding-bottom: 0.5rem; margin: 2rem 0 1rem 0; }
+        h2:first-child { margin-top: 0; }
+        h3 { color: var(--primary); margin: 1.5rem 0 0.75rem 0; }
+        p { margin-bottom: 1rem; }
+        ul { margin-bottom: 1.5rem; padding-left: 1.5rem; }
+        li { margin-bottom: 0.5rem; }
+        
+        .code-block {
+            background-color: #1e293b;
+            color: #f8fafc;
+            padding: 1rem;
+            border-radius: 8px;
+            font-family: monospace;
+            overflow-x: auto;
+            margin-bottom: 1.5rem;
+        }
+
+        table { width: 100%; border-collapse: collapse; margin-bottom: 1.5rem; font-size: 0.95rem; }
+        th, td { border: 1px solid var(--border); padding: 0.75rem; text-align: left; }
+        th { background-color: var(--secondary); color: var(--text-strong); font-weight: 600; }
+        tr:nth-child(even) { background-color: #f8fafc; }
+
+        .example-box {
+            background-color: #fffbeb;
+            border-left: 4px solid #f59e0b;
+            padding: 1rem;
+            margin-bottom: 1.5rem;
+            border-radius: 0 8px 8px 0;
+        }
+
+        /* ESTILOS DEL QUIZ */
+        .quiz-header { text-align: center; margin-bottom: 2rem; }
+        .progress-bar { width: 100%; background-color: var(--border); height: 8px; border-radius: 4px; margin-bottom: 2rem; }
+        .progress-fill { height: 100%; background-color: var(--primary); border-radius: 4px; transition: width 0.3s; width: 0%; }
+        
+        #question-text { font-size: 1.25rem; color: var(--text-strong); margin-bottom: 1.5rem; font-weight: 600; }
+        
+        .option {
+            background-color: var(--bg);
+            border: 2px solid var(--border);
+            padding: 1rem 1.5rem;
+            border-radius: 8px;
+            margin-bottom: 0.75rem;
+            cursor: pointer;
+            transition: all 0.2s;
+            font-size: 1rem;
+        }
+
+        .option:hover { border-color: var(--primary); background-color: var(--secondary); }
+        .option.selected { border-color: var(--primary); background-color: var(--secondary); }
+        .option.correct { background-color: var(--success-bg); border-color: var(--success); color: #14532d; font-weight: bold; }
+        .option.incorrect { background-color: var(--error-bg); border-color: var(--error); color: #7f1d1d; }
+
+        .action-btn {
+            display: block;
+            width: 100%;
+            background-color: var(--primary);
+            color: white;
+            border: none;
+            padding: 1rem;
+            border-radius: 8px;
+            font-size: 1.1rem;
+            font-weight: 600;
+            cursor: pointer;
+            margin-top: 2rem;
+            transition: background-color 0.2s;
+        }
+        .action-btn:hover { background-color: var(--primary-hover); }
+        .action-btn:disabled { background-color: #94a3b8; cursor: not-allowed; }
+
+        #result-container { text-align: center; }
+        .score-circle {
+            width: 150px;
+            height: 150px;
+            border-radius: 50%;
+            background-color: var(--secondary);
+            border: 8px solid var(--primary);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 2.5rem;
+            font-weight: bold;
+            color: var(--primary);
+            margin: 0 auto 2rem auto;
+        }
+
+        @media (max-width: 600px) {
+            .card { padding: 1.5rem; }
+            header { padding: 1.5rem 1rem; }
+            .tab-btn { width: 100%; text-align: center; }
+            table, th, td { font-size: 0.85rem; }
+        }
+    </style>
+</head>
+<body>
+
+    <header>
+        <h1>Optimización y Monitorización de SGBD</h1>
+        <p>Aprende, comprende y evalúa tus conocimientos</p>
+        <nav>
+            <button class="tab-btn active" onclick="showTab('theory')">📚 Teoría Explicada</button>
+            <button class="tab-btn" onclick="showTab('quiz')">📝 Cuestionario (30 Preg.)</button>
+        </nav>
+    </header>
+
+    <main>
+        <section id="theory" class="card">
+            <h2>1. Herramientas de Monitorización</h2>
+            <p>La monitorización consiste en observar el comportamiento del sistema. <strong>No corrige por sí sola el problema</strong>, pero permite localizarlo y justificar las decisiones de optimización.</p>
+            
+            <h3>Logs del Sistema</h3>
+            <ul>
+                <li><strong>Error Log:</strong> Registra problemas de arranque y errores críticos.</li>
+                <li><strong>General Query Log:</strong> Registra absolutamente todas las consultas. Usar con precaución.</li>
+                <li><strong>Slow Query Log:</strong> Crucial. Registra las consultas que superan un tiempo límite definido.</li>
+            </ul>
+
+            <h3>Comandos de Estado</h3>
+            <p><strong>1. SHOW STATUS:</strong> Devuelve variables acumuladas y contadores. Nos da contexto general.</p>
+            <table>
+                <tr><th>Registro</th><th>Qué indica y cómo interpretarlo</th></tr>
+                <tr><td>Connections</td><td>Total de conexiones desde el arranque. Contextualiza la carga general.</td></tr>
+                <tr><td>Threads_connected</td><td>Conexiones abiertas en ese momento. Indica número de clientes simultáneos.</td></tr>
+                <tr><td>Threads_running</td><td>Hilos <strong>realmente</strong> ejecutando trabajo. Vital para detectar saturación real.</td></tr>
+                <tr><td>Slow_queries</td><td>Consultas lentas. Si aumenta, revisar índices.</td></tr>
+                <tr><td>Innodb_buffer_pool_reads</td><td>Lecturas desde disco. Si es alto, falta memoria en el buffer o sobran consultas ineficientes.</td></tr>
+            </table>
+
+            <p><strong>2. SHOW PROCESSLIST:</strong> Muestra qué conexiones están activas, qué consulta ejecutan, tiempo (Time) y estado (State).</p>
+            <div class="example-box">
+                <strong>Ejemplo 1: Sesión dormida</strong><br>
+                Si ejecutas <code>SELECT SLEEP(20);</code>, en el <i>processlist</i> verás la consulta con State <code>User sleep</code> y el tiempo avanzando. Esto demuestra cómo aislar procesos activos.<br><br>
+                <strong>Ejemplo 2: Consulta JOIN pesada</strong><br>
+                Si lanzas un JOIN complejo agrupado, el estado mostrará <code>Sending data</code>. ¡Ojo! No significa solo "enviando", suele reflejar que MySQL está leyendo, combinando y procesando filas. Si se mantiene mucho tiempo, la consulta necesita revisión.
+            </div>
+
+            <h2>2. Índices: El Corazón de la Velocidad</h2>
+            <p>Un índice es una estructura de datos (normalmente un Árbol-B) que permite encontrar filas rápidamente sin escanear toda la tabla.</p>
+            <ul>
+                <li><strong>Ventajas:</strong> Acelera drásticamente los <code>SELECT</code> con <code>WHERE</code>, así como los <code>JOIN</code> y <code>ORDER BY</code>.</li>
+                <li><strong>Inconvenientes:</strong> Ralentiza escrituras (<code>INSERT</code>, <code>UPDATE</code>, <code>DELETE</code>) y ocupa espacio en disco/memoria.</li>
+            </ul>
+            
+            <div class="example-box">
+                <strong>Actividad EA4.2 - El orden de los índices compuestos importa:</strong><br>
+                Si creas: <code>CREATE INDEX idx_cliente_fecha ON pedido(id_cliente, fecha);</code><br>
+                ¿Qué pasa si la mayoría de consultas filtran primero por cliente? Funciona perfecto.<br>
+                ¿Qué pasa si lo creas al revés <code>(fecha, id_cliente)</code> y filtras solo por cliente? El motor <strong>NO</strong> podrá usar el índice y hará un escaneo completo, porque le falta el primer eslabón del Árbol-B.
+            </div>
+
+            <h2>3. Análisis de Consultas: EXPLAIN</h2>
+            <p>Es la herramienta más importante de diagnóstico. Se antepone a un <code>SELECT</code> para ver el "plan de ejecución" que ha decidido el SGBD.</p>
+            <div class="code-block">EXPLAIN SELECT * FROM pedido WHERE id_cliente = 5;</div>
+            <ul>
+                <li><strong>type:</strong> Si aparece <code>ALL</code>, es un <strong>escaneo completo de tabla</strong> (malo en tablas grandes).</li>
+                <li><strong>key:</strong> Indica el índice que se está usando realmente.</li>
+                <li><strong>rows:</strong> Estimación de filas que el SGBD cree que debe examinar.</li>
+            </ul>
+
+            <h2>4. Recursos del Sistema y Configuración</h2>
+            <p>Configuración en <code>my.cnf</code> / <code>my.ini</code>:</p>
+            <ul>
+                <li><code>innodb_buffer_pool_size</code>: El parámetro <strong>más importante</strong>. Define la RAM para cachear datos e índices (Ideal: 70-80% de RAM libre).</li>
+                <li><code>max_connections</code>: Límite de usuarios.</li>
+                <li><strong>Ajustes de SO (Swappiness):</strong> Reducir la tendencia del SO a usar el disco duro como si fuera memoria RAM.</li>
+            </ul>
+        </section>
+
+        <section id="quiz" class="card hidden">
+            <div id="quiz-ui">
+                <div class="quiz-header">
+                    <h3 id="question-counter">Pregunta 1 de 30</h3>
+                    <div class="progress-bar"><div class="progress-fill" id="progress"></div></div>
+                </div>
+                
+                <div id="question-text">¿Cargando pregunta?</div>
+                <div id="options-container"></div>
+                
+                <button id="next-btn" class="action-btn" disabled>Confirmar Respuesta</button>
+            </div>
+
+            <div id="result-container" class="hidden">
+                <h2>¡Cuestionario Finalizado!</h2>
+                <div class="score-circle"><span id="final-score">0</span>%</div>
+                <p id="score-message" style="font-size: 1.2rem; margin-bottom: 2rem;"></p>
+                <button class="action-btn" onclick="initQuiz()">Volver a Intentar</button>
+            </div>
+        </section>
+    </main>
+
+    <script>
+        // Lógica de navegación entre pestañas
+        function showTab(tabId) {
+            document.querySelectorAll('.card').forEach(c => c.classList.add('hidden'));
+            document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+            document.getElementById(tabId).classList.remove('hidden');
+            event.currentTarget.classList.add('active');
+        }
+
+        // Base de Datos de Preguntas (30 preguntas exhaustivas)
+        const dbQuestions = [
+            { q: "¿Cuál es el objetivo principal de la monitorización de un servidor?", options: ["Corregir problemas de rendimiento de forma automática", "Localizar cuellos de botella y justificar decisiones de optimización", "Aumentar la memoria RAM del servidor", "Evitar ataques de inyección SQL"], ans: 1 },
+            { q: "¿Qué log del sistema registra las consultas que superan un tiempo límite de ejecución?", options: ["General Query Log", "Error Log", "Slow Query Log", "Performance Schema"], ans: 2 },
+            { q: "La orden SHOW STATUS devuelve...", options: ["El plan de ejecución de una consulta", "Variables acumuladas y contadores del servidor", "Los errores críticos del sistema", "Las consultas que se ejecutan en este mismo momento"], ans: 1 },
+            { q: "Al ejecutar SHOW STATUS, ¿qué indica la métrica 'Threads_running'?", options: ["Conexiones abiertas en total", "Hilos que realmente están ejecutando trabajo", "Número de clientes conectados", "Tiempo de funcionamiento del servidor"], ans: 1 },
+            { q: "Si la variable 'Threads_connected' sube mucho en SHOW STATUS, significa que...", options: ["El servidor tiene muchos clientes conectados simultáneamente", "Hay un escaneo completo de tabla", "Falta memoria en el buffer pool", "Hay consultas bloqueadas"], ans: 0 },
+            { q: "¿Qué métrica permite relacionar el resto de métricas con el volumen de actividad general?", options: ["Uptime", "Questions", "Threads_connected", "Slow_queries"], ans: 1 },
+            { q: "Si 'Innodb_buffer_pool_reads' es muy alto, podría indicar que...", options: ["La consulta es muy rápida", "Sobra mucha memoria RAM", "Puede faltar memoria en el buffer pool para evitar leer del disco", "El log de errores está lleno"], ans: 2 },
+            { q: "Si 'Created_tmp_tables' crece mucho, el administrador debería...", options: ["Apagar el servidor", "Revisar consultas que tengan agrupaciones, ordenaciones o sean mejorables", "Borrar las bases de datos temporales", "Aumentar el límite de usuarios"], ans: 1 },
+            { q: "¿Qué orden muestra qué conexiones están activas, qué consulta ejecuta cada una y su estado en tiempo real?", options: ["SHOW STATUS", "SHOW PROCESSLIST", "EXPLAIN PLAN", "OPTIMIZE TABLE"], ans: 1 },
+            { q: "En SHOW PROCESSLIST, ¿qué refleja a menudo el estado 'Sending data'?", options: ["Que la red está saturada enviando la respuesta", "Que la consulta ha terminado de procesarse", "Que MySQL está leyendo, combinando y procesando filas", "Que se está copiando la base de datos a otro servidor"], ans: 2 },
+            { q: "Si ejecutas SELECT SLEEP(20);, ¿qué estado mostrará SHOW PROCESSLIST para esa conexión?", options: ["Sending data", "User sleep", "Query running", "Locked"], ans: 1 },
+            { q: "¿Qué estructura de datos utilizan normalmente los índices en bases de datos relacionales?", options: ["Pilas (Stacks)", "Colas (Queues)", "Árbol-B (B-Tree)", "Grafos"], ans: 2 },
+            { q: "¿Cuál es el principal inconveniente de crear índices en una tabla?", options: ["Ralentizan las consultas SELECT con WHERE", "Ocupan espacio adicional y ralentizan operaciones de escritura (INSERT, UPDATE)", "Bajan el nivel de seguridad de la base de datos", "Impiden hacer consultas JOIN"], ans: 1 },
+            { q: "¿Qué tipo de índice asegura que no haya valores duplicados en una columna?", options: ["INDEX", "FULLTEXT", "UNIQUE", "NORMAL"], ans: 2 },
+            { q: "Si quieres hacer búsquedas complejas en bloques de texto grandes, ¿qué tipo de índice usarías?", options: ["PRIMARY KEY", "FULLTEXT", "UNIQUE", "B-TREE"], ans: 1 },
+            { q: "¿Cuál es la sintaxis correcta para crear un índice normal sobre el apellido de un empleado?", options: ["CREATE INDEX idx_apellido ON empleados (apellido);", "ADD INDEX idx_apellido TO empleados (apellido);", "MAKE INDEX idx_apellido FOR empleados;", "INSERT INDEX idx_apellido IN empleados (apellido);"], ans: 0 },
+            { q: "¿Qué herramienta es considerada la más importante para el análisis de consultas?", options: ["SHOW PROCESSLIST", "EXPLAIN", "ANALYZE TABLE", "Performance Schema"], ans: 1 },
+            { q: "Al usar EXPLAIN, ¿qué significa que en la columna 'type' aparezca el valor 'ALL'?", options: ["Que usa todos los índices disponibles", "Que la consulta devolverá todos los registros", "Que se realizará un escaneo completo de la tabla (Full Table Scan)", "Que la consulta está optimizada"], ans: 2 },
+            { q: "En el resultado de EXPLAIN, ¿qué indica la columna 'key'?", options: ["La clave primaria de la tabla", "El índice que el optimizador ha decidido usar realmente", "El número de filas bloqueadas", "La contraseña de conexión"], ans: 1 },
+            { q: "¿Para qué se acepta a veces la desnormalización controlada de una base de datos?", options: ["Para ocupar menos espacio en disco", "Para ganar velocidad de lectura, asumiendo cierta redundancia", "Para evitar inyecciones SQL", "Para simplificar el modelo entidad-relación al máximo"], ans: 1 },
+            { q: "¿Qué comando se utiliza para actualizar las estadísticas de los índices en una tabla?", options: ["OPTIMIZE TABLE", "ANALYZE TABLE", "UPDATE INDEX", "REFRESH TABLE"], ans: 1 },
+            { q: "¿Cuál es el parámetro de configuración más importante para el rendimiento en el motor InnoDB?", options: ["max_connections", "query_cache_size", "innodb_buffer_pool_size", "swappiness"], ans: 2 },
+            { q: "¿Qué porcentaje de RAM libre se recomienda asignar idealmente a innodb_buffer_pool_size en un servidor dedicado?", options: ["10-20%", "30-50%", "70-80%", "100%"], ans: 2 },
+            { q: "¿Para qué sirve el parámetro 'max_connections'?", options: ["Definir el límite de tamaño de la base de datos", "Definir el límite de usuarios simultáneos", "Definir el límite de memoria RAM", "Definir cuántos índices se pueden crear"], ans: 1 },
+            { q: "A nivel de Sistema Operativo, ¿por qué es importante reducir el parámetro 'Swappiness'?", options: ["Para que el SO use menos CPU", "Para evitar que el proceso MySQL se cierre", "Para reducir la tendencia del SO a usar el disco duro como si fuera memoria RAM", "Para aumentar el tamaño máximo de archivo"], ans: 2 },
+            { q: "¿Qué hace la configuración 'ulimit' en el Sistema Operativo?", options: ["Asegura que el proceso SGBD pueda abrir suficientes ficheros", "Limita el consumo de CPU", "Limita el ancho de banda de red", "Limita el número de tablas en MySQL"], ans: 0 },
+            { q: "En la Actividad 4.2 se crea: CREATE INDEX idx ON pedido(id_cliente, fecha). ¿Qué ocurre si filtramos primero por 'fecha' y no por 'id_cliente'?", options: ["La consulta va más rápida", "El motor NO podrá usar el índice y hará un escaneo completo", "Dará un error de sintaxis", "MySQL reordena el índice automáticamente"], ans: 1 },
+            { q: "Si tienes dos consultas idénticas SELECT * FROM pedido WHERE id_cliente = 5. Una con la tabla indexada y otra sin indexar, ¿por qué la indexada es más rápida?", options: ["Porque el SO la cachea", "Porque evita examinar secuencialmente todas las filas saltando directo al dato", "Porque utiliza compresión de datos", "Porque la tabla no indexada siempre hace JOINs ocultos"], ans: 1 },
+            { q: "¿Qué mecanismo permite programar tareas en SQL que revisen condiciones automáticamente (ej: tablas que crecen)?", options: ["Scripts Bash", "Event Scheduler", "Cron de Linux", "Trigger (Disparador)"], ans: 1 },
+            { q: "Si la columna 'rows' en un EXPLAIN muestra el número 50000 y el 'type' es ALL, significa que...", options: ["El SGBD estima que deberá examinar 50000 filas escaneando toda la tabla", "Devolverá exactamente 50000 filas", "Se han eliminado 50000 filas", "El índice tiene un tamaño de 50000 bytes"], ans: 0 }
+        ];
+
+        let currentQuestion = 0;
+        let score = 0;
+        let selectedOption = null;
+        let isAnswered = false;
+
+        const uiElements = {
+            questionText: document.getElementById('question-text'),
+            optionsContainer: document.getElementById('options-container'),
+            nextBtn: document.getElementById('next-btn'),
+            counter: document.getElementById('question-counter'),
+            progress: document.getElementById('progress'),
+            quizUi: document.getElementById('quiz-ui'),
+            resultUi: document.getElementById('result-container'),
+            finalScore: document.getElementById('final-score'),
+            scoreMessage: document.getElementById('score-message')
+        };
+
+        function initQuiz() {
+            currentQuestion = 0;
+            score = 0;
+            uiElements.quizUi.classList.remove('hidden');
+            uiElements.resultUi.classList.add('hidden');
+            loadQuestion();
+        }
+
+        function loadQuestion() {
+            isAnswered = false;
+            selectedOption = null;
+            uiElements.nextBtn.disabled = true;
+            uiElements.nextBtn.textContent = "Confirmar Respuesta";
+            uiElements.optionsContainer.innerHTML = '';
+            
+            const q = dbQuestions[currentQuestion];
+            uiElements.questionText.textContent = q.q;
+            uiElements.counter.textContent = `Pregunta ${currentQuestion + 1} de ${dbQuestions.length}`;
+            uiElements.progress.style.width = `${((currentQuestion) / dbQuestions.length) * 100}%`;
+
+            q.options.forEach((opt, index) => {
+                const btn = document.createElement('div');
+                btn.className = 'option';
+                btn.textContent = opt;
+                btn.onclick = () => selectOption(btn, index);
+                uiElements.optionsContainer.appendChild(btn);
+            });
+        }
+
+        function selectOption(btn, index) {
+            if (isAnswered) return;
+            
+            document.querySelectorAll('.option').forEach(b => b.classList.remove('selected'));
+            btn.classList.add('selected');
+            selectedOption = index;
+            uiElements.nextBtn.disabled = false;
+        }
+
+        uiElements.nextBtn.onclick = () => {
+            if (!isAnswered) {
+                // Modo confirmación
+                isAnswered = true;
+                const correctIndex = dbQuestions[currentQuestion].ans;
+                const options = uiElements.optionsContainer.children;
+                
+                if (selectedOption === correctIndex) {
+                    options[selectedOption].classList.add('correct');
+                    score++;
+                } else {
+                    options[selectedOption].classList.add('incorrect');
+                    options[correctIndex].classList.add('correct');
+                }
+
+                uiElements.nextBtn.textContent = currentQuestion === dbQuestions.length - 1 ? "Ver Resultados" : "Siguiente Pregunta";
+            } else {
+                // Pasar a siguiente
+                currentQuestion++;
+                if (currentQuestion < dbQuestions.length) {
+                    loadQuestion();
+                } else {
+                    showResults();
+                }
+            }
+        };
+
+        function showResults() {
+            uiElements.quizUi.classList.add('hidden');
+            uiElements.resultUi.classList.remove('hidden');
+            
+            const percentage = Math.round((score / dbQuestions.length) * 100);
+            uiElements.finalScore.textContent = percentage;
+            
+            let msg = "";
+            if(percentage >= 90) msg = "¡Excelente! Eres un experto en optimización de SGBD. 🏆";
+            else if(percentage >= 70) msg = "¡Muy buen trabajo! Tienes una base sólida. 👍";
+            else if(percentage >= 50) msg = "Aprobado. Aunque te recomiendo repasar la teoría. 📚";
+            else msg = "Necesitas repasar la sección de teoría un poco más. ¡No te rindas! 💪";
+            
+            uiElements.scoreMessage.innerHTML = `Has acertado ${score} de ${dbQuestions.length} preguntas.<br><br>${msg}`;
+        }
+
+        // Iniciar al cargar
+        initQuiz();
+    </script>
+</body>
+</html>
